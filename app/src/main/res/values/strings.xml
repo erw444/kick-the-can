@@ -16,6 +16,9 @@
     <string name="event_title">Event title</string>
     <string name="title_required">Title is required</string>
     <string name="nothing_missed">Nothing missed. Nice.</string>
+    <string name="this_month_header">This month</string>
+    <string name="nothing_this_month">No events left this month.</string>
+    <string name="missed_header">Missed</string>
     <string name="kick_next_day">Next day</string>
     <string name="kick_next_week">Next week</string>
     <string name="kick_next_month">Next month</string>

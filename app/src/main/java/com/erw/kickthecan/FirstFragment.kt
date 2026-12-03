@@ -17,7 +17,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.erw.kickthecan.data.EventRepository
 import com.erw.kickthecan.databinding.FragmentFirstBinding
 
-/** Home screen: lists tracked events that have already passed. */
+/** Home screen: upcoming events for the current month, followed by events that have already passed. */
 class FirstFragment : Fragment() {
 
     private var _binding: FragmentFirstBinding? = null
@@ -46,6 +46,10 @@ class FirstFragment : Fragment() {
             }
             updateBanner()
         }
+    private val monthAdapter = MissedEventAdapter(
+        onKick = { dialogs.showKickOptions(it) },
+        onDelete = { dialogs.confirmDelete(it) },
+    )
     private val adapter = MissedEventAdapter(
         onKick = { dialogs.showKickOptions(it) },
         onDelete = { dialogs.confirmDelete(it) },
@@ -70,6 +74,8 @@ class FirstFragment : Fragment() {
         binding.connectButton.setOnClickListener { connect() }
         binding.missedList.layoutManager = LinearLayoutManager(requireContext())
         binding.missedList.adapter = adapter
+        binding.thisMonthList.layoutManager = LinearLayoutManager(requireContext())
+        binding.thisMonthList.adapter = monthAdapter
     }
 
     override fun onResume() {
@@ -106,7 +112,12 @@ class FirstFragment : Fragment() {
     }
 
     private fun refresh() {
-        val missed = repository.missed()
+        val now = System.currentTimeMillis()
+        val thisMonth = repository.upcomingThisMonth(now)
+        monthAdapter.submitList(thisMonth)
+        binding.thisMonthEmpty.visibility = if (thisMonth.isEmpty()) View.VISIBLE else View.GONE
+
+        val missed = repository.missed(now)
         adapter.submitList(missed)
         binding.emptyText.visibility = if (missed.isEmpty()) View.VISIBLE else View.GONE
     }

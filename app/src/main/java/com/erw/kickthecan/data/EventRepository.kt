@@ -4,6 +4,7 @@ import android.content.Context
 import com.erw.kickthecan.notify.MissedNotifier
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Calendar
 import java.util.UUID
 
 /**
@@ -21,6 +22,22 @@ class EventRepository(context: Context) {
 
     fun missed(now: Long = System.currentTimeMillis()): List<TrackedEvent> =
         all().filter { it.startMillis < now }.sortedBy { it.startMillis }
+
+    /** Events that haven't started yet and begin within the calendar month containing [now]. */
+    fun upcomingThisMonth(now: Long = System.currentTimeMillis()): List<TrackedEvent> {
+        val monthStart = Calendar.getInstance().apply {
+            timeInMillis = now
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val nextMonthStart = (monthStart.clone() as Calendar).apply { add(Calendar.MONTH, 1) }
+        return all()
+            .filter { it.startMillis >= now && it.startMillis < nextMonthStart.timeInMillis }
+            .sortedBy { it.startMillis }
+    }
 
     fun add(title: String, startMillis: Long, endMillis: Long): TrackedEvent = synchronized(lock) {
         val event = TrackedEvent(UUID.randomUUID().toString(), title, startMillis, endMillis)
