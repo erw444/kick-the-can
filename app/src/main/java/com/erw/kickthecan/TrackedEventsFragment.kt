@@ -22,6 +22,7 @@ class TrackedEventsFragment : Fragment() {
     private lateinit var repository: EventRepository
     private lateinit var calendarSync: CalendarSync
     private lateinit var adapter: MissedEventAdapter
+    private lateinit var filter: CategoryFilter
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -39,7 +40,14 @@ class TrackedEventsFragment : Fragment() {
             refresh()
             syncNow()
         }
-        adapter = MissedEventAdapter(onKick = dialogs::showKickOptions, onDelete = dialogs::confirmDelete)
+        adapter = MissedEventAdapter(
+            onKick = dialogs::showKickOptions,
+            onDelete = dialogs::confirmDelete,
+            onCategory = dialogs::showCategoryEditor,
+        )
+        filter = CategoryFilter(
+            binding.categoryFilter.categoryScroll, binding.categoryFilter.categoryChips, ::refresh,
+        )
         binding.eventList.layoutManager = LinearLayoutManager(requireContext())
         binding.eventList.adapter = adapter
     }
@@ -51,7 +59,9 @@ class TrackedEventsFragment : Fragment() {
     }
 
     private fun refresh() {
-        val events = repository.all().sortedBy { it.startMillis }
+        val all = repository.all()
+        filter.update(repository.categories())
+        val events = filter.apply(all).sortedBy { it.startMillis }
         adapter.submitList(events)
         binding.emptyText.visibility = if (events.isEmpty()) View.VISIBLE else View.GONE
     }

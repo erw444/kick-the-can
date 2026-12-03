@@ -26,6 +26,7 @@ class FirstFragment : Fragment() {
     private lateinit var repository: EventRepository
     private lateinit var calendarSync: CalendarSync
     private lateinit var dialogs: EventDialogs
+    private lateinit var filter: CategoryFilter
 
     // Re-evaluates what counts as missed while the screen is open.
     private val handler = Handler(Looper.getMainLooper())
@@ -49,10 +50,12 @@ class FirstFragment : Fragment() {
     private val monthAdapter = MissedEventAdapter(
         onKick = { dialogs.showKickOptions(it) },
         onDelete = { dialogs.confirmDelete(it) },
+        onCategory = { dialogs.showCategoryEditor(it) },
     )
     private val adapter = MissedEventAdapter(
         onKick = { dialogs.showKickOptions(it) },
         onDelete = { dialogs.confirmDelete(it) },
+        onCategory = { dialogs.showCategoryEditor(it) },
     )
 
     override fun onCreateView(
@@ -71,6 +74,9 @@ class FirstFragment : Fragment() {
             refresh()
             syncNow()
         }
+        filter = CategoryFilter(
+            binding.categoryFilter.categoryScroll, binding.categoryFilter.categoryChips, ::refresh,
+        )
         binding.connectButton.setOnClickListener { connect() }
         binding.missedList.layoutManager = LinearLayoutManager(requireContext())
         binding.missedList.adapter = adapter
@@ -113,11 +119,12 @@ class FirstFragment : Fragment() {
 
     private fun refresh() {
         val now = System.currentTimeMillis()
-        val thisMonth = repository.upcomingThisMonth(now)
+        filter.update(repository.categories())
+        val thisMonth = filter.apply(repository.upcomingThisMonth(now))
         monthAdapter.submitList(thisMonth)
         binding.thisMonthEmpty.visibility = if (thisMonth.isEmpty()) View.VISIBLE else View.GONE
 
-        val missed = repository.missed(now)
+        val missed = filter.apply(repository.missed(now))
         adapter.submitList(missed)
         binding.emptyText.visibility = if (missed.isEmpty()) View.VISIBLE else View.GONE
     }

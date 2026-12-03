@@ -5,6 +5,7 @@ data class TrackedEvent(
     val title: String,
     val startMillis: Long,
     val endMillis: Long,
+    val category: String? = null,
     val googleEventId: String? = null,
     // True when local changes still need to be pushed to the device calendar.
     val dirty: Boolean = true,

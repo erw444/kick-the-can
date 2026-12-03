@@ -12,6 +12,10 @@
     <string name="permission_denied">Calendar permission was not granted</string>
     <string name="sync_failed">Sync failed: %1$s</string>
     <string name="delete">Delete</string>
+    <string name="event_category">Category (optional)</string>
+    <string name="filter_all">All</string>
+    <string name="change_category">Change category</string>
+    <string name="category_label">Category: %1$s</string>
     <string name="save">Save</string>
     <string name="event_title">Event title</string>
     <string name="title_required">Title is required</string>

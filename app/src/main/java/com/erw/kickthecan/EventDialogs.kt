@@ -4,9 +4,12 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
 import android.text.format.DateFormat
+import android.view.LayoutInflater
+import android.widget.ArrayAdapter
 import androidx.appcompat.app.AlertDialog
 import com.erw.kickthecan.data.EventRepository
 import com.erw.kickthecan.data.TrackedEvent
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import java.util.Calendar
 
 /** Kick/delete dialogs shared by the event lists. [onChanged] runs after the repository is modified. */
@@ -33,6 +36,23 @@ class EventDialogs(
                     else -> pickCustomDateTime(event)
                 }
             }
+            .show()
+    }
+
+    fun showCategoryEditor(event: TrackedEvent) {
+        val view = LayoutInflater.from(context).inflate(R.layout.dialog_category_edit, null)
+        val input = view.findViewById<MaterialAutoCompleteTextView>(R.id.category_input)
+        input.setText(event.category.orEmpty(), false)
+        input.setAdapter(ArrayAdapter(context, android.R.layout.simple_dropdown_item_1line, repository.categories()))
+        input.threshold = 1
+        AlertDialog.Builder(context)
+            .setTitle(R.string.change_category)
+            .setView(view)
+            .setPositiveButton(R.string.save) { _, _ ->
+                repository.setCategory(event.id, input.text.toString())
+                onChanged()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 

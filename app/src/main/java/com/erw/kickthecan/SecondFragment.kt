@@ -7,6 +7,7 @@ import android.text.format.DateUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.erw.kickthecan.data.EventRepository
@@ -37,6 +38,10 @@ class SecondFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         updateButtons()
+        val categories = EventRepository(requireContext()).categories()
+        binding.categoryInput.setAdapter(
+            ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, categories)
+        )
 
         binding.dateButton.setOnClickListener {
             DatePickerDialog(requireContext(), { _, y, m, d ->
@@ -58,7 +63,10 @@ class SecondFragment : Fragment() {
                 return@setOnClickListener
             }
             val startMillis = start.timeInMillis
-            EventRepository(requireContext()).add(title, startMillis, startMillis + DEFAULT_DURATION_MS)
+            EventRepository(requireContext()).add(
+                title, startMillis, startMillis + DEFAULT_DURATION_MS,
+                binding.categoryInput.text?.toString(),
+            )
             findNavController().navigateUp()
         }
     }

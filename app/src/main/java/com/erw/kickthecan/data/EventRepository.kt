@@ -39,11 +39,19 @@ class EventRepository(context: Context) {
             .sortedBy { it.startMillis }
     }
 
-    fun add(title: String, startMillis: Long, endMillis: Long): TrackedEvent = synchronized(lock) {
-        val event = TrackedEvent(UUID.randomUUID().toString(), title, startMillis, endMillis)
-        save(load() + event)
-        event
-    }
+    fun categories(): List<String> =
+        all().mapNotNull { it.category }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+
+    fun add(title: String, startMillis: Long, endMillis: Long, category: String? = null): TrackedEvent =
+        synchronized(lock) {
+            val events = load()
+            val event = TrackedEvent(
+                UUID.randomUUID().toString(), title, startMillis, endMillis,
+                category = normalizeCategory(category, events),
+            )
+            save(events + event)
+            event
+        }
 
     /** Moves the event to [newStartMillis], keeping its duration. */
     fun kick(id: String, newStartMillis: Long) = update(id) {
@@ -53,6 +61,23 @@ class EventRepository(context: Context) {
             dirty = true,
             version = it.version + 1,
         )
+    }
+
+    fun setCategory(id: String, category: String?) = synchronized(lock) {
+        val events = load()
+        val normalized = normalizeCategory(category, events)
+        save(events.map {
+            if (it.id == id && it.category != normalized) {
+                it.copy(category = normalized, dirty = true, version = it.version + 1)
+            } else it
+        })
+    }
+
+    /** Applies a category read from the device calendar, unless there are unsynced local changes. */
+    fun applyRemoteCategory(id: String, category: String?) = synchronized(lock) {
+        val events = load()
+        val normalized = normalizeCategory(category, events)
+        save(events.map { if (it.id == id && !it.dirty) it.copy(category = normalized) else it })
     }
 
     fun delete(id: String) = synchronized(lock) {
@@ -85,6 +110,14 @@ class EventRepository(context: Context) {
         save(load().filterNot { it.id == id && !it.dirty })
     }
 
+    // Trims, and reuses the spelling of an existing category that matches ignoring case.
+    private fun normalizeCategory(category: String?, events: List<TrackedEvent>): String? {
+        val trimmed = category?.trim().orEmpty()
+        if (trimmed.isEmpty()) return null
+        return events.firstNotNullOfOrNull { e -> e.category?.takeIf { it.equals(trimmed, ignoreCase = true) } }
+            ?: trimmed
+    }
+
     private fun update(id: String, transform: (TrackedEvent) -> TrackedEvent) = synchronized(lock) {
         save(load().map { if (it.id == id) transform(it) else it })
     }
@@ -99,6 +132,7 @@ class EventRepository(context: Context) {
                 title = o.getString("title"),
                 startMillis = o.getLong("start"),
                 endMillis = o.getLong("end"),
+                category = o.optString("category").ifEmpty { null },
                 googleEventId = o.optString("googleEventId").ifEmpty { null },
                 dirty = o.optBoolean("dirty", true),
                 version = o.optInt("version", 0),
@@ -116,6 +150,7 @@ class EventRepository(context: Context) {
                     .put("title", it.title)
                     .put("start", it.startMillis)
                     .put("end", it.endMillis)
+                    .put("category", it.category ?: "")
                     .put("googleEventId", it.googleEventId ?: "")
                     .put("dirty", it.dirty)
                     .put("version", it.version)

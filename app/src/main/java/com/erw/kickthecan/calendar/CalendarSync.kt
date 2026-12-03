@@ -50,12 +50,12 @@ class CalendarSync(context: Context) {
         repository.all().filter { it.dirty }.forEach { event ->
             val existing = event.googleEventId
             val googleId = if (existing == null) {
-                store.insert(event.title, event.startMillis, event.endMillis)
-            } else if (store.move(existing, event.startMillis, event.endMillis)) {
+                store.insert(event.title, event.startMillis, event.endMillis, event.category)
+            } else if (store.move(existing, event.startMillis, event.endMillis, event.category)) {
                 existing
             } else {
                 // Removed from the calendar meanwhile; recreate it with the new time.
-                store.insert(event.title, event.startMillis, event.endMillis)
+                store.insert(event.title, event.startMillis, event.endMillis, event.category)
             }
             repository.markSynced(event.id, googleId, event.version)
         }
@@ -66,10 +66,15 @@ class CalendarSync(context: Context) {
             val remote = store.get(event.googleEventId!!)
             if (remote == null) {
                 repository.removeIfClean(event.id)
-            } else if (remote.endMillis != null &&
-                (remote.startMillis != event.startMillis || remote.endMillis != event.endMillis)
-            ) {
-                repository.applyRemoteTimes(event.id, remote.startMillis, remote.endMillis)
+            } else {
+                if (remote.category != event.category) {
+                    repository.applyRemoteCategory(event.id, remote.category)
+                }
+                if (remote.endMillis != null &&
+                    (remote.startMillis != event.startMillis || remote.endMillis != event.endMillis)
+                ) {
+                    repository.applyRemoteTimes(event.id, remote.startMillis, remote.endMillis)
+                }
             }
         }
     }

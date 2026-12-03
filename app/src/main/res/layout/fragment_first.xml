@@ -28,6 +28,10 @@
             android:text="@string/connect_google" />
     </LinearLayout>
 
+    <include
+        android:id="@+id/category_filter"
+        layout="@layout/view_category_filter" />
+
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"

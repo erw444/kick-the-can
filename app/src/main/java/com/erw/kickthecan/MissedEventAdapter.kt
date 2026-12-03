@@ -2,6 +2,7 @@ package com.erw.kickthecan
 
 import android.text.format.DateUtils
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -12,6 +13,7 @@ import com.erw.kickthecan.databinding.ItemMissedEventBinding
 class MissedEventAdapter(
     private val onKick: (TrackedEvent) -> Unit,
     private val onDelete: (TrackedEvent) -> Unit,
+    private val onCategory: (TrackedEvent) -> Unit,
 ) : ListAdapter<TrackedEvent, MissedEventAdapter.ViewHolder>(Diff) {
 
     class ViewHolder(val binding: ItemMissedEventBinding) : RecyclerView.ViewHolder(binding.root)
@@ -27,6 +29,9 @@ class MissedEventAdapter(
                 root.context, event.startMillis,
                 DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_WEEKDAY
             )
+            categoryText.visibility = if (event.category == null) View.GONE else View.VISIBLE
+            categoryText.text = event.category?.let { root.context.getString(R.string.category_label, it) }
+            categoryButton.setOnClickListener { onCategory(event) }
             kickButton.setOnClickListener { onKick(event) }
             deleteButton.setOnClickListener { onDelete(event) }
         }
